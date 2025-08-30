@@ -1,0 +1,52 @@
+
+NODEs:
+  - host: 10.10.10.101
+    name: server01
+    monitors:
+      - /Common/icmp
+  - host: 10.10.10.102
+    name: server02
+    monitors:
+      - /Common/icmp
+  - host: 10.10.10.103
+    name: server03
+    monitors:
+      - /Common/icmp
+
+POOLs:
+  - name: http_1_pool
+    lb_method: round-robin
+    monitors:
+      - http_operational_monitor
+
+POOL_MEMBERs:
+  - pool: http_1_pool
+    host: server01
+    port: 80
+  - pool: http_1_pool
+    host: server02
+    port: 80
+  - pool: http_1_pool
+    host: server03
+    port: 80
+
+VIRTUAL_SERVERs:
+  - name: http_1_vs
+    destination: 10.99.10.12
+    port: 80
+    pool: http_1_pool
+    snat: Automap
+  - name: https_1_vs
+    destination: 10.99.10.11
+    port: 443
+    pool: http_1_pool
+    snat: Automap
+    profiles:
+      - name: ssl_http_1_sslprofile
+        context: client-side
+
+HTTP_MONITORs:
+  - name: http_operational_monitor
+    send: GET /serverstatus.html\r\n
+    receive: Server Operational
+    receive_disable: Maintenance

@@ -1,0 +1,80 @@
+---
+- name: "CONFIGURATION BIGIP"
+  hosts: bigip
+  connection: local
+  gather_facts: false
+  vars:
+    bigip_info: &bigip_info
+      server: "{{ inventory_hostname }}"
+      user: "{{ username }}"
+      password: "{{ password }}"
+      validate_certs: false
+  vars_files:
+    - configuration.yaml
+
+
+  tasks:
+
+    - name: Create http monitors
+      f5networks.f5_modules.bigip_monitor_http:
+        provider:
+          <<: *bigip_info
+        partition: Common
+        name: "{{ item.name }}"
+        send: "{{ item.send }}"
+        receive: "{{ item.receive }}"
+        receive_disable: "{{ item.receive_disable }}"
+      loop: "{{ HTTP_MONITORs }}"
+      tags:
+        - monitor
+
+    - name: Create node
+      f5networks.f5_modules.bigip_node:
+        provider:
+          <<: *bigip_info
+        partition: Common
+        host: "{{ item.host }}"
+        name: "{{ item.name }}"
+        monitors: "{{ item.monitors }}"
+      loop: "{{ NODEs }}"
+      tags:
+        - node
+
+    - name: Create pool
+      f5networks.f5_modules.bigip_pool:
+        provider:
+          <<: *bigip_info
+        partition: Common
+        name: "{{ item.name }}"
+        lb_method: "{{ item.lb_method }}"
+        monitors: "{{ item.monitors }}"
+      loop: "{{ POOLs }}"
+      tags:
+        - pool
+
+    - name: Create pool member
+      f5networks.f5_modules.bigip_pool_member:
+        provider:
+          <<: *bigip_info
+        partition: Common
+        pool: "{{ item.pool }}"
+        host: "{{ item.host }}"
+        port: "{{ item.port }}"
+      loop: "{{ POOL_MEMBERs }}"
+      tags:
+        - pool
+
+    - name: Create virtual server
+      f5networks.f5_modules.bigip_virtual_server:
+        provider:
+          <<: *bigip_info
+        partition: Common
+        name: "{{ item.name }}"
+        destination: "{{ item.destination }}"
+        port: "{{ item.port }}"
+        pool: "{{ item.pool }}"
+        snat: "{{ item.snat }}"
+        profiles: "{{ item.profiles | default(omit) }}"
+      loop: "{{ VIRTUAL_SERVERs }}"
+      tags:
+        - vs
